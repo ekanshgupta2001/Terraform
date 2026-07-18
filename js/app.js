@@ -20,6 +20,9 @@
 
   var state = { mode: 'home', mapIndex: 1, page: null };
   var acc = 0, lastNav = 0, enterT = 0;
+  // Map wheel state: horizontal deltas accumulate into mapAcc; a >160ms pause
+  // between wheel events resets it so separate gestures don't build up drift.
+  var mapAcc = 0, lastWheelT = 0;
 
   function world() { return document.querySelector('horizon-world'); }
   function setWorldMode(m) { var w = world(); if (w && w.setMode) w.setMode(m); }
@@ -53,6 +56,7 @@
   }
 
   function toMap(idx) {
+    mapAcc = 0;
     if (state.mode === 'page') {
       veilTo(function () {
         setWorldMode('map');
@@ -110,6 +114,9 @@
 
   window.addEventListener('wheel', function (e) {
     var m = state.mode;
+    var now = Date.now();
+    if (now - lastWheelT > 160) mapAcc = 0;
+    lastWheelT = now;
     if (m === 'home') {
       e.preventDefault();
       acc += e.deltaY;
@@ -117,11 +124,11 @@
       if (acc > 140) { acc = 0; toMap(1); }
     } else if (m === 'map') {
       e.preventDefault();
-      var now = Date.now();
-      var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (Math.abs(d) > 26 && now - lastNav > 430) {
+      mapAcc += e.deltaX;
+      if (Math.abs(mapAcc) > 60 && now - lastNav > 100) {
         lastNav = now;
-        setMapIndex(state.mapIndex + (d > 0 ? 1 : -1));
+        setMapIndex(state.mapIndex + (mapAcc > 0 ? 1 : -1));
+        mapAcc = 0;
       }
     }
   }, { passive: false });

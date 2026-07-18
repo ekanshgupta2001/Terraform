@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terraform — Turning Discarded Fabric Into Living Soil</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23050506'/><rect x='5' y='5' width='6' height='6' fill='%23e11d3f'/></svg>">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/styles.css">
+<script defer src="vendor/three.min.js"></script>
+<script defer src="js/horizon-world.js"></script>
+<script defer src="js/app.js"></script>
+</head>
+<body data-mode="home">
+
+<div class="world"><horizon-world></horizon-world></div>
+<div class="overlay overlay-vignette"></div>
+<div class="overlay overlay-noise"></div>
+
+<!-- HOME -->
+<section class="screen home" id="screen-home" aria-label="Home">
+  <div class="home-badge fade fade-badge"><span class="dot dot-7"></span><span class="badge-text">Team Crimson</span></div>
+  <div class="home-center">
+    <h1 class="home-title fade fade-title">Terraform</h1>
+    <div class="home-divider fade fade-divider"></div>
+    <div class="home-tagline fade fade-tagline">Diverting textile waste by repurposing clothing into the nurturing cover that helps new life take root.
+</div>
+  </div>
+  <div class="home-footer">
+    <div class="home-crew fade fade-crew">
+      <span class="crew-label">Crew</span>
+      <span class="crew-names">Ekansh &middot; Daniel &middot; Caitlyn &middot; Claire &middot; Zoe &middot; Eric &middot; Lloyd</span>
+    </div>
+    <div class="home-stages fade fade-stages">
+      <div class="stage"><span class="stage-num">01</span><span class="stage-name">Collection</span></div>
+      <div class="stage-sep"></div>
+      <div class="stage"><span class="stage-num">02</span><span class="stage-name">Purification</span></div>
+      <div class="stage-sep"></div>
+      <div class="stage"><span class="stage-num stage-num-green">03</span><span class="stage-name">Mulch</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- MAP -->
+<section class="screen map" id="screen-map" aria-label="Process map">
+  <div class="map-backdrop">PROCESS</div>
+  <div class="map-hline"></div>
+  <header class="map-header">
+    <div class="map-brand">
+      <span class="dot dot-7"></span>
+      <span class="brand-name">HORIZON</span>
+      <span class="vline"></span>
+      <span class="brand-sub">Process map</span>
+    </div>
+    <div class="map-hint">Scroll to browse &nbsp;&middot;&nbsp; Click to enter</div>
+  </header>
+  <div class="map-track" id="map-track">
+    <article class="card" data-index="0">
+      <div class="card-num">00</div>
+      <div class="card-bar"></div>
+      <div class="card-glow"></div>
+      <div class="card-eclipse"></div>
+      <div class="card-hline"></div>
+      <i class="card-tick card-tick-tl"></i>
+      <i class="card-tick card-tick-br"></i>
+      <div class="card-head"><span class="dot dot-6"></span><span class="card-label">Overview</span></div>
+      <div class="card-body">
+        <div class="card-sim"><span class="card-rule"></span><span class="card-sim-text">SIM / 00</span></div>
+        <div class="card-title">Horizon</div>
+        <div class="card-blurb">The mission, the team, the life cycle.</div>
+        <div class="card-divider"></div>
+        <div class="card-foot"><span class="card-cta">Return &#8594;</span><span class="card-tag">7 crew / 3 stages</span></div>
+      </div>
+    </article>
+    <article class="card" data-index="1">
+      <div class="card-num">01</div>
+      <div class="card-bar"></div>
+      <div class="card-wash"></div>
+      <div class="card-skyline card-skyline-a"></div>
+      <div class="card-ground card-ground-a"></div>
+      <i class="card-tick card-tick-tl"></i>
+      <i class="card-tick card-tick-br"></i>
+      <div class="card-head"><span class="dot dot-6"></span><span class="card-label">Stage one</span></div>
+      <div class="card-body">
+        <div class="card-sim"><span class="card-rule"></span><span class="card-sim-text">SIM / 01</span></div>
+        <div class="card-title">Fabric Collection</div>
+        <div class="card-blurb">Two streams, one supply: city fabric bins and partner offcuts, trucked to the depot.</div>
+        <div class="card-divider"></div>
+        <div class="card-foot"><span class="card-cta">Enter &#8594;</span><span class="card-tag">Input / bins + partners</span></div>
+      </div>
+    </article>
+    <article class="card" data-index="2">
+      <div class="card-num">02</div>
+      <div class="card-bar"></div>
+      <div class="card-wash"></div>
+      <div class="card-skyline card-skyline-b"></div>
+      <div class="card-ground card-ground-b"></div>
+      <i class="card-tick card-tick-tl"></i>
+      <i class="card-tick card-tick-br"></i>
+      <div class="card-head"><span class="dot dot-6"></span><span class="card-label">Stage two</span></div>
+      <div class="card-body">
+        <div class="card-sim"><span class="card-rule"></span><span class="card-sim-text">SIM / 02</span></div>
+        <div class="card-title">Fibre Purification</div>
+        <div class="card-blurb">Cut, opened, warm-water washed, pressed, and refined into clean cotton fibre.</div>
+        <div class="card-divider"></div>
+        <div class="card-foot"><span class="card-cta">Enter &#8594;</span><span class="card-tag">Wash 30&ndash;60&deg;C / no bleach</span></div>
+      </div>
+    </article>
+    <article class="card card-green" data-index="3">
+      <div class="card-num">03</div>
+      <div class="card-bar"></div>
+      <div class="card-wash"></div>
+      <div class="card-terrain"></div>
+      <i class="sprout-stem sprout-stem-a"></i>
+      <i class="sprout-leaf sprout-leaf-a"></i>
+      <i class="sprout-stem sprout-stem-b"></i>
+      <i class="sprout-leaf sprout-leaf-b"></i>
+      <i class="card-tick card-tick-tl"></i>
+      <i class="card-tick card-tick-br"></i>
+      <div class="card-head"><span class="dot dot-6"></span><span class="card-label">Stage three</span></div>
+      <div class="card-body">
+        <div class="card-sim"><span class="card-rule"></span><span class="card-sim-text">SIM / 03</span></div>
+        <div class="card-title">Mulch</div>
+        <div class="card-blurb">Fibre fluffed into mulch, bagged, and spread back onto seeded soil.</div>
+        <div class="card-divider"></div>
+        <div class="card-foot"><span class="card-cta">Enter &#8594;</span><span class="card-tag">Moisture 8&ndash;12% / bagged</span></div>
+      </div>
+    </article>
+  </div>
+  <div class="map-dots" id="map-dots">
+    <span class="map-idx">00</span><i class="map-idx-sep"></i><span class="map-idx">01</span><i class="map-idx-sep"></i><span class="map-idx">02</span><i class="map-idx-sep"></i><span class="map-idx map-idx-green">03</span>
+  </div>
+  <div class="map-flow">Fabric &#8594; Fibre &#8594; Soil</div>
+  <div class="map-loop"><span class="loop-dot"></span><span class="loop-text">Closed loop / 4 stages</span></div>
+</section>
+
+<!-- PAGE: COLLECTION -->
+<section class="screen page page-collection" data-page-key="collection" aria-label="01 Fabric Collection">
+  <div class="page-scroll" data-scroll>
+    <div class="page-col">
+      <div class="page-sec">
+        <div class="page-intro">
+          <div class="page-stage">Stage 01</div>
+          <div class="page-title">Fabric Collection</div>
+          <div class="page-lede">Two supply streams feed Horizon: city bins and partner offcuts. Scroll to run the collection.</div>
+        </div>
+      </div>
+      <div class="page-sec">
+        <div class="page-step">
+          <div class="step-label">Stream A</div>
+          <div class="step-title">City fabric bins</div>
+          <div class="step-body">Post-consumer cotton from public drop-off bins, loaded straight into the collection truck.</div>
+        </div>
+      </div>
+      <div class="page-sec sec-right">
+        <div class="page-step">
+          <div class="step-label">Stream B</div>
+          <div class="step-title">Partner offcuts</div>
+          <div class="step-body">Undyed pre-consumer cutting waste, picked up from clothing-company partners on a scheduled route.</div>
+        </div>
+      </div>
+      <div class="page-sec">
+        <div class="page-step">
+          <div class="step-label">Consolidation</div>
+          <div class="step-title">Sorted &amp; baled</div>
+          <div class="step-body">Trucks haul both streams to the depot, where lots are inspected, sorted, and pressed into bales.</div>
+        </div>
+      </div>
+      <div class="page-sec sec-end">
+        <div class="end-label">Stage 01 complete</div>
+        <button class="btn-primary" data-action="go-pulp">Next: Fibre Purification &#8594;</button>
+        <button class="btn-ghost" data-action="back-to-map">Back to map</button>
+      </div>
+    </div>
+  </div>
+  <div class="page-top">
+    <button class="btn-back" data-action="back-to-map">&#8592; Process map</button>
+    <div class="page-top-label">01 / Fabric Collection</div>
+    <div class="progress"><div class="progress-fill"></div></div>
+  </div>
+</section>
+
+<!-- PAGE: PULP -->
+<section class="screen page page-pulp" data-page-key="pulp" aria-label="02 Fibre Purification">
+  <div class="page-scroll" data-scroll>
+    <div class="page-col">
+      <div class="page-sec">
+        <div class="page-intro">
+          <div class="page-stage">Stage 02</div>
+          <div class="page-title">Fibre Purification</div>
+          <div class="page-lede">Cotton scrap becomes clean cellulose fibre with water and machinery. No bleach, no caustics. Scroll to run the line.</div>
+        </div>
+      </div>
+      <div class="page-sec">
+        <div class="page-step">
+          <div class="step-label">Step 01</div>
+          <div class="step-title">Cut &amp; open</div>
+          <div class="step-body">Bales are cut into 20&ndash;75&nbsp;mm pieces, screened for metal, and torn open into loose fibre. Dust is captured at the cyclone.</div>
+        </div>
+      </div>
+      <div class="page-sec sec-right">
+        <div class="page-step">
+          <div class="step-label">Step 02</div>
+          <div class="step-title">Warm-water wash</div>
+          <div class="step-body">A gentle 30&ndash;60&deg;C wash lifts dirt and soluble residues; rinse water is <span class="text-green">recycled</span> into the next batch.</div>
+        </div>
+      </div>
+      <div class="page-sec">
+        <div class="page-step">
+          <div class="step-label">Step 03</div>
+          <div class="step-title">Press, refine &amp; dry</div>
+          <div class="step-body">A screw press wrings the fibre out; it is refined into three grades and dried to 8&ndash;12% moisture, ready for stage three.</div>
+        </div>
+      </div>
+      <div class="page-sec sec-end">
+        <div class="end-label">Stage 02 complete</div>
+        <button class="btn-primary" data-action="go-mulch">Next: Mulch &#8594;</button>
+        <button class="btn-ghost" data-action="back-to-map">Back to map</button>
+      </div>
+    </div>
+  </div>
+  <div class="page-top">
+    <button class="btn-back" data-action="back-to-map">&#8592; Process map</button>
+    <div class="page-top-label">02 / Fibre Purification</div>
+    <div class="progress"><div class="progress-fill"></div></div>
+  </div>
+</section>
+
+<!-- PAGE: MULCH -->
+<section class="screen page page-mulch" data-page-key="mulch" aria-label="03 Mulch">
+  <div class="page-scroll" data-scroll>
+    <div class="page-col">
+      <div class="page-sec">
+        <div class="page-intro">
+          <div class="page-stage">Stage 03</div>
+          <div class="page-title">Mulch</div>
+          <div class="page-lede">Purified fibre becomes a bagged product and returns to the soil. Scroll to finish the cycle.</div>
+        </div>
+      </div>
+      <div class="page-sec">
+        <div class="page-step">
+          <div class="step-label">Step 01</div>
+          <div class="step-title">Fluff &amp; fill</div>
+          <div class="step-body">Dried fibre is opened back into a loose, spreadable mulch and blown into bags on the weigh station.</div>
+        </div>
+      </div>
+      <div class="page-sec sec-right">
+        <div class="page-step">
+          <div class="step-label">Step 02</div>
+          <div class="step-title">Sealed &amp; shipped</div>
+          <div class="step-body">Each bag is weighed, sealed, and rolled off the line as a retail-ready product.</div>
+        </div>
+      </div>
+      <div class="page-sec">
+        <div class="page-step">
+          <div class="step-label">Step 03</div>
+          <div class="step-title">Application</div>
+          <div class="step-body">The bag is opened and mulch is spread over seeded soil. Moisture locked in, new growth begins.</div>
+        </div>
+      </div>
+      <div class="page-sec sec-end">
+        <div class="end-cycle"><span class="loop-dot loop-dot-7"></span><span class="end-label">Cycle complete</span></div>
+        <div class="end-big">Fabric &#8594; Fibre &#8594; <span class="text-green">Soil</span></div>
+        <div class="end-row">
+          <button class="btn-primary" data-action="back-to-map">Back to map</button>
+          <button class="btn-ghost" data-action="go-home">Restart at home</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-top">
+    <button class="btn-back" data-action="back-to-map">&#8592; Process map</button>
+    <div class="page-top-label">03 / Mulch</div>
+    <div class="progress"><div class="progress-fill"></div></div>
+  </div>
+</section>
+
+<div class="veil" id="veil"></div>
+
+</body>
+</html>

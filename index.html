@@ -3,279 +3,169 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Terraform — Turning Discarded Fabric Into Living Soil</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23050506'/><rect x='5' y='5' width='6' height='6' fill='%23e11d3f'/></svg>">
+<title>TERRAFORM</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%230d120e'/><rect x='5' y='5' width='6' height='6' fill='%23DC3545'/></svg>">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="css/styles.css">
-<script defer src="vendor/three.min.js"></script>
-<script defer src="js/horizon-world.js"></script>
+
+<!-- Global tweaks + the ready-gate the tf worlds await. Must run before everything. -->
+<script>
+window.__tfTweaks = { nightDepth: 0.2, showLabels: true, headlights: true };
+window.__tf3Ready = new Promise(function (r) { window.__tf3ReadyResolve = r; });
+</script>
+
+<!-- three.js 0.184 as ES modules (vendored) for the tf-world scenes.
+     The hero uses a separate global three.js r128 (vendor/three.min.js),
+     self-loaded by terraform-home-world.js — two versions coexist by design. -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three-0.184/build/three.module.min.js",
+    "three/addons/loaders/GLTFLoader.js": "./vendor/three-0.184/examples/jsm/loaders/GLTFLoader.js",
+    "three/addons/loaders/DRACOLoader.js": "./vendor/three-0.184/examples/jsm/loaders/DRACOLoader.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+const d = new DRACOLoader();
+d.setDecoderPath('vendor/draco/');
+window.__tf3Draco = d;
+window.__TF3 = { THREE: THREE, GLTFLoader: GLTFLoader };
+window.__tf3ReadyResolve();
+</script>
+
+<script defer src="js/tf-world-drive.js"></script>
+<script defer src="js/tf-world-driverout.js"></script>
+<script defer src="js/tf-world-loading.js"></script>
+<script defer src="js/tf-world-donation.js"></script>
+<script defer src="js/tf-world-extraction.js"></script>
+<script defer src="js/tf-world-distribution.js"></script>
+<script defer src="js/tf-stages.js"></script>
+<script defer src="js/terraform-home-world.js"></script>
 <script defer src="js/app.js"></script>
 </head>
-<body data-mode="home">
+<body>
 
-<div class="world"><horizon-world></horizon-world></div>
-<div class="overlay overlay-vignette"></div>
-<div class="overlay overlay-noise"></div>
+<div style="position:relative;background:#0d120e">
 
-<!-- HOME -->
-<section class="screen home" id="screen-home" aria-label="Home">
-  <div class="home-badge fade fade-badge"><span class="dot dot-7"></span><span class="badge-text">Team Crimson</span></div>
-  <div class="home-center">
-    <h1 class="home-title fade fade-title">Terraform</h1>
-    <div class="home-divider fade fade-divider"></div>
-    <div class="home-tagline fade fade-tagline">Diverting textile waste by repurposing clothing into the nurturing cover that helps new life take root.
+  <!-- ============ HOME ============ -->
+  <section style="position:relative;height:100vh;overflow:hidden;background:#0d120e">
+    <terraform-home-world style="position:absolute;inset:0;z-index:0"></terraform-home-world>
+    <div style="position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 55% 45%,transparent 50%,rgba(4,6,4,0.55) 100%)"></div>
+    <div style="position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(4,6,4,0.72) 0%,rgba(4,6,4,0.38) 26%,rgba(4,6,4,0.1) 44%,transparent 60%)"></div>
+    <div style="position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(0deg,rgba(4,6,4,0.5) 0%,transparent 18%)"></div>
+    <div style="position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0.05;mix-blend-mode:overlay;background-image:url(&quot;data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>&quot;)"></div>
+
+    <div style="position:absolute;top:34px;left:48px;right:48px;z-index:4;display:flex;justify-content:space-between;align-items:center;animation:fadeUp .9s .2s both">
+      <div style="display:flex;align-items:center;gap:12px;opacity:0.75">
+        <div style="width:6px;height:6px;background:rgba(220,53,69,0.9)"></div>
+        <span style="font-family:'Spline Sans Mono',monospace;font-size:10.5px;letter-spacing:0.24em;text-transform:uppercase;color:rgba(201,207,197,0.8)">Team Crimson</span>
+      </div>
+    </div>
+
+    <div style="position:absolute;left:48px;top:calc(max(84px, 50vh - 245px));z-index:4;max-width:640px;display:flex;flex-direction:column;gap:16px">
+      <div style="animation:fadeUp 1s .35s both;display:flex;align-items:center;gap:14px">
+        <div style="width:26px;height:1px;background:rgba(233,138,148,0.6)"></div>
+        <span style="font-family:'Spline Sans Mono',monospace;font-size:10px;letter-spacing:0.3em;text-transform:uppercase;color:rgba(233,138,148,0.9);text-shadow:0 1px 12px rgba(0,0,0,0.8)">Cotton, reclaimed</span>
+      </div>
+      <h1 style="animation:fadeUp 1.2s .45s both;margin:0 0 0 -5px;font-family:'Gloock',serif;font-weight:400;font-size:clamp(72px,8.5vw,128px);line-height:0.98;letter-spacing:0.01em;color:#FFFFFF;text-shadow:0 2px 14px rgba(10,14,8,0.6), 0 14px 70px rgba(10,14,8,0.9), 0 0 110px rgba(220,80,95,0.28)">TERRAFORM</h1>
+      <p style="animation:fadeUp 1.2s .75s both;margin:8px 0 0;font-size:15px;font-weight:400;font-style:italic;color:rgba(203,211,196,0.85);line-height:1.75;max-width:420px;text-shadow:0 1px 14px rgba(0,0,0,0.85)">A world where discarded textiles don&rsquo;t end up in landfills, but are the means for degraded land to recover.</p>
+    </div>
+
+    <div style="position:absolute;bottom:30px;left:48px;z-index:4;display:flex;align-items:baseline;gap:26px;animation:fadeUp 1s .95s both;text-shadow:0 1px 12px rgba(0,0,0,0.9);opacity:0.8">
+      <div style="display:flex;align-items:baseline;gap:9px">
+        <span style="font-family:'Spline Sans Mono',monospace;font-size:10px;color:rgba(220,53,69,0.75)">01</span>
+        <span style="font-size:12.5px;font-weight:400;color:rgba(214,220,208,0.75)">Gathering</span>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:9px">
+        <span style="font-family:'Spline Sans Mono',monospace;font-size:10px;color:rgba(220,53,69,0.75)">02</span>
+        <span style="font-size:12.5px;font-weight:400;color:rgba(214,220,208,0.75)">Processing</span>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:9px">
+        <span style="font-family:'Spline Sans Mono',monospace;font-size:10px;color:rgba(76,175,109,0.8)">03</span>
+        <span style="font-size:12.5px;font-weight:400;color:rgba(214,220,208,0.75)">Distribution</span>
+      </div>
+    </div>
+
+    <div style="position:absolute;bottom:26px;left:50%;transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:10px;animation:fadeUp 1s 1.35s both;pointer-events:none">
+      <!-- <span style="font-family:'Spline Sans Mono',monospace;font-size:9px;letter-spacing:0.32em;text-transform:uppercase;color:rgba(214,220,208,0.55)">Scroll</span> -->
+      <div style="width:1px;height:34px;background:linear-gradient(180deg,rgba(233,138,148,0.75),transparent);animation:cueDrop 2.4s ease-in-out infinite"></div>
+    </div>
+
+    <div style="position:absolute;bottom:30px;right:48px;z-index:4;animation:fadeUp 1s 1.15s both;opacity:0.65">
+      <span style="font-family:'Spline Sans Mono',monospace;font-size:9.5px;letter-spacing:0.08em;color:rgba(138,148,134,0.85);text-shadow:0 1px 10px rgba(0,0,0,0.9)">Ekansh &middot; Daniel &middot; Caitlyn &middot; Claire &middot; Zoe &middot; Eric &middot; Lloyd</span>
+    </div>
+  </section>
+
+  <!-- ============ 01 COLLECTION ============ -->
+  <section data-tf-track data-tf-gate style="position:relative;height:600vh;background:#080b14">
+    <div style="position:sticky;top:0;height:100vh;overflow:hidden;background:#080b14">
+      <tf-stage lanes="drive,driverout,loading|donation" labels="Curbside bins|Donation centre" style="position:absolute;inset:0;z-index:0"></tf-stage>
+      <div style="position:absolute;left:0;right:0;bottom:0;height:230px;z-index:2;pointer-events:none;background:linear-gradient(0deg,rgba(6,9,16,0.92) 0%,rgba(6,9,16,0.6) 45%,transparent 100%)"></div>
+      <div style="position:absolute;left:48px;bottom:56px;z-index:3;max-width:520px;display:flex;flex-direction:column;gap:12px;pointer-events:none">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="width:26px;height:1px;background:rgba(233,138,148,0.6)"></div>
+          <span style="font-family:'Spline Sans Mono',monospace;font-size:10px;letter-spacing:0.3em;text-transform:uppercase;color:rgba(255, 255, 255, 1)">01 &nbsp;Collection</span>
+        </div>
+        <h2 style="margin:0;font-family:'Gloock',serif;font-weight:400;font-size:clamp(38px,4.4vw,62px);line-height:1.02;color:#FFFFFF;text-shadow:0 2px 16px rgba(4,6,10,0.85)">Two doors, one route</h2>
+        <p style="margin:0;font-size:14.5px;font-style:italic;line-height:1.7;color:rgba(203,211,196,0.85);max-width:430px">Curbside bins and staffed donation centres run in parallel. The same truck closes both loops before dawn.</p>
+      </div>
+      <div style="position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;pointer-events:none">
+        <button data-tf-goto="1" style="display:flex;align-items:center;gap:20px;padding:17px 30px;border:0;border-radius:2px;background:#DC3545;color:#fff;font-family:'Spline Sans Mono',monospace;font-size:10.5px;letter-spacing:0.28em;text-transform:uppercase;cursor:pointer;opacity:0;transform:translateY(10px);pointer-events:none;box-shadow:0 8px 40px rgba(220,53,69,0.45);transition:opacity .5s ease,transform .5s ease,background .2s ease">02 &nbsp;Extraction <span style="font-size:13px;letter-spacing:0">&rarr;</span></button>
+      </div>
+      <div data-tf-bar style="position:absolute;left:0;right:0;bottom:0;height:2px;z-index:4;background:rgba(232,234,230,0.1)"><i style="display:block;height:100%;background:rgba(220,53,69,0.85);transform:scaleX(0);transform-origin:left center"></i></div>
+    </div>
+  </section>
+
+  <!-- ============ 02 EXTRACTION ============ -->
+  <section data-tf-track data-tf-gate style="position:relative;height:640vh;background:#d4d7dd">
+    <div style="position:sticky;top:0;height:100vh;overflow:hidden;background:#d4d7dd">
+      <tf-stage lanes="extraction" style="position:absolute;inset:0;z-index:0"></tf-stage>
+      <div style="position:absolute;left:0;right:0;bottom:0;height:240px;z-index:2;pointer-events:none;background:linear-gradient(0deg,rgba(28,32,36,0.82) 0%,rgba(28,32,36,0.4) 48%,transparent 100%)"></div>
+      <div style="position:absolute;left:48px;bottom:56px;z-index:3;max-width:520px;display:flex;flex-direction:column;gap:12px;pointer-events:none">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="width:26px;height:1px;background:rgba(255,255,255,0.5)"></div>
+          <span style="font-family:'Spline Sans Mono',monospace;font-size:10px;letter-spacing:0.3em;text-transform:uppercase;color:rgba(255,240,240,0.85)">02 &nbsp;Extraction</span>
+        </div>
+        <h2 style="margin:0;font-family:'Gloock',serif;font-weight:400;font-size:clamp(38px,4.4vw,62px);line-height:1.02;color:#F6E8E8;text-shadow:0 2px 18px rgba(10,14,18,0.7)">Cotton back to cellulose</h2>
+        <p style="margin:0;font-size:14.5px;font-style:italic;line-height:1.7;color:rgba(240,238,232,0.88);max-width:430px">Sorted, opened, washed twice, dried and refined, so textile waste becomes clean cellulose pulp.</p>
+      </div>
+      <div style="position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;pointer-events:none">
+        <button data-tf-goto="2" style="display:flex;align-items:center;gap:20px;padding:17px 30px;border:0;border-radius:2px;background:#DC3545;color:#fff;font-family:'Spline Sans Mono',monospace;font-size:10.5px;letter-spacing:0.28em;text-transform:uppercase;cursor:pointer;opacity:0;transform:translateY(10px);pointer-events:none;box-shadow:0 8px 40px rgba(220,53,69,0.45);transition:opacity .5s ease,transform .5s ease,background .2s ease">03 &nbsp;Distribution <span style="font-size:13px;letter-spacing:0">&rarr;</span></button>
+      </div>
+      <div data-tf-bar style="position:absolute;left:0;right:0;bottom:0;height:2px;z-index:4;background:rgba(20,24,28,0.14)"><i style="display:block;height:100%;background:rgba(220,53,69,0.85);transform:scaleX(0);transform-origin:left center"></i></div>
+    </div>
+  </section>
+
+  <!-- ============ 03 DISTRIBUTION ============ -->
+  <section data-tf-track style="position:relative;height:760vh;background:#cadcec">
+    <div style="position:sticky;top:0;height:100vh;overflow:hidden;background:#cadcec">
+      <tf-stage lanes="distribution" style="position:absolute;inset:0;z-index:0"></tf-stage>
+      <div style="position:absolute;left:0;right:0;bottom:0;height:240px;z-index:2;pointer-events:none;background:linear-gradient(0deg,rgba(18,30,24,0.82) 0%,rgba(18,30,24,0.4) 48%,transparent 100%)"></div>
+      <div data-tf-cap="stage" style="position:absolute;left:48px;bottom:56px;z-index:3;max-width:540px;display:flex;flex-direction:column;gap:12px;pointer-events:none;transition:opacity .45s ease">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="width:26px;height:1px;background:rgba(160,230,180,0.7)"></div>
+          <span style="font-family:'Spline Sans Mono',monospace;font-size:10px;letter-spacing:0.3em;text-transform:uppercase;color:rgba(178,235,196,0.92)">03 &nbsp;Distribution</span>
+        </div>
+        <h2 style="margin:0;font-family:'Gloock',serif;font-weight:400;font-size:clamp(38px,4.4vw,62px);line-height:1.02;color:#EAF4EC;text-shadow:0 2px 18px rgba(8,20,12,0.7)">Bagged, hauled, spread</h2>
+        <p style="margin:0;font-size:14.5px;font-style:italic;line-height:1.7;color:rgba(236,244,238,0.9);max-width:450px">Terraform mulch leaves the line, rides out to degraded ground, and goes down as cover that holds water.</p>
+      </div>
+      <div data-tf-cap="mission" style="position:absolute;left:48px;right:48px;bottom:56px;z-index:3;display:flex;flex-direction:column;gap:16px;pointer-events:none;opacity:0;transition:opacity .55s ease">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="width:26px;height:1px;background:rgba(160,230,180,0.7)"></div>
+          <span style="font-family:'Spline Sans Mono',monospace;font-size:10px;letter-spacing:0.3em;text-transform:uppercase;color:rgba(178,235,196,0.92)">Our mission</span>
+        </div>
+        <p style="margin:0;max-width:900px;font-family:'Gloock',serif;font-weight:400;font-size:clamp(26px,2.9vw,44px);line-height:1.24;color:#EAF4EC;text-shadow:0 2px 20px rgba(8,20,12,0.78);text-wrap:pretty">Terraform is diverting textile waste from landfills by repurposing clothing into the nurturing cover that helps new life take root.</p>
+      </div>
+      <button data-tf-goto="home" style="position:absolute;right:48px;top:34px;z-index:5;display:flex;align-items:center;gap:12px;padding:11px 18px;border:1px solid rgba(255,255,255,0.55);border-radius:2px;background:rgba(10,18,14,0.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:rgba(255,255,255,0.92);font-family:'Spline Sans Mono',monospace;font-size:9.5px;letter-spacing:0.3em;text-transform:uppercase;cursor:pointer;text-shadow:0 1px 10px rgba(8,20,12,0.9);opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .6s ease,transform .6s ease,background .2s ease,border-color .2s ease">&uarr; &nbsp;Home</button>
+      <div data-tf-bar style="position:absolute;left:0;right:0;bottom:0;height:2px;z-index:4;background:rgba(16,28,20,0.14)"><i style="display:block;height:100%;background:rgba(76,175,109,0.9);transform:scaleX(0);transform-origin:left center"></i></div>
+    </div>
+  </section>
+
 </div>
-  </div>
-  <div class="home-footer">
-    <div class="home-crew fade fade-crew">
-      <span class="crew-label">Crew</span>
-      <span class="crew-names">Ekansh &middot; Daniel &middot; Caitlyn &middot; Claire &middot; Zoe &middot; Eric &middot; Lloyd</span>
-    </div>
-    <div class="home-stages fade fade-stages">
-      <div class="stage"><span class="stage-num">01</span><span class="stage-name">Collection</span></div>
-      <div class="stage-sep"></div>
-      <div class="stage"><span class="stage-num">02</span><span class="stage-name">Purification</span></div>
-      <div class="stage-sep"></div>
-      <div class="stage"><span class="stage-num stage-num-green">03</span><span class="stage-name">Mulch</span></div>
-    </div>
-  </div>
-</section>
-
-<!-- MAP -->
-<section class="screen map" id="screen-map" aria-label="Process map">
-  <div class="map-backdrop">PROCESS</div>
-  <div class="map-hline"></div>
-  <header class="map-header">
-    <div class="map-brand">
-      <span class="dot dot-7"></span>
-      <span class="brand-name">HORIZON</span>
-      <span class="vline"></span>
-      <span class="brand-sub">Process map</span>
-    </div>
-    <div class="map-hint">Swipe to browse &nbsp;&middot;&nbsp; Click to enter</div>
-  </header>
-  <div class="map-track" id="map-track">
-    <article class="card" data-index="0">
-      <div class="card-num">00</div>
-      <div class="card-bar"></div>
-      <div class="card-glow"></div>
-      <div class="card-eclipse"></div>
-      <div class="card-hline"></div>
-      <i class="card-tick card-tick-tl"></i>
-      <i class="card-tick card-tick-br"></i>
-      <div class="card-head"><span class="dot dot-6"></span><span class="card-label">Overview</span></div>
-      <div class="card-body">
-        <div class="card-sim"><span class="card-rule"></span><span class="card-sim-text">SIM / 00</span></div>
-        <div class="card-title">Terraform</div>
-        <div class="card-blurb">The mission, the team, the life cycle.</div>
-        <div class="card-divider"></div>
-        <div class="card-foot"><span class="card-cta">Return &#8594;</span><span class="card-tag">7 crew / 3 stages</span></div>
-      </div>
-    </article>
-    <article class="card" data-index="1">
-      <div class="card-num">01</div>
-      <div class="card-bar"></div>
-      <div class="card-wash"></div>
-      <div class="card-skyline card-skyline-a"></div>
-      <div class="card-ground card-ground-a"></div>
-      <i class="card-tick card-tick-tl"></i>
-      <i class="card-tick card-tick-br"></i>
-      <div class="card-head"><span class="dot dot-6"></span><span class="card-label">Stage one</span></div>
-      <div class="card-body">
-        <div class="card-sim"><span class="card-rule"></span><span class="card-sim-text">SIM / 01</span></div>
-        <div class="card-title">Fabric Collection</div>
-        <div class="card-blurb">Two streams, one supply: city fabric bins and partner offcuts, trucked to the depot.</div>
-        <div class="card-divider"></div>
-        <div class="card-foot"><span class="card-cta">Enter &#8594;</span><span class="card-tag">Input / bins + partners</span></div>
-      </div>
-    </article>
-    <article class="card" data-index="2">
-      <div class="card-num">02</div>
-      <div class="card-bar"></div>
-      <div class="card-wash"></div>
-      <div class="card-skyline card-skyline-b"></div>
-      <div class="card-ground card-ground-b"></div>
-      <i class="card-tick card-tick-tl"></i>
-      <i class="card-tick card-tick-br"></i>
-      <div class="card-head"><span class="dot dot-6"></span><span class="card-label">Stage two</span></div>
-      <div class="card-body">
-        <div class="card-sim"><span class="card-rule"></span><span class="card-sim-text">SIM / 02</span></div>
-        <div class="card-title">Fibre Purification</div>
-        <div class="card-blurb">Cut, opened, warm-water washed, pressed, and refined into clean cotton fibre.</div>
-        <div class="card-divider"></div>
-        <div class="card-foot"><span class="card-cta">Enter &#8594;</span><span class="card-tag">Wash 30&ndash;60&deg;C / no bleach</span></div>
-      </div>
-    </article>
-    <article class="card card-green" data-index="3">
-      <div class="card-num">03</div>
-      <div class="card-bar"></div>
-      <div class="card-wash"></div>
-      <div class="card-terrain"></div>
-      <i class="sprout-stem sprout-stem-a"></i>
-      <i class="sprout-leaf sprout-leaf-a"></i>
-      <i class="sprout-stem sprout-stem-b"></i>
-      <i class="sprout-leaf sprout-leaf-b"></i>
-      <i class="card-tick card-tick-tl"></i>
-      <i class="card-tick card-tick-br"></i>
-      <div class="card-head"><span class="dot dot-6"></span><span class="card-label">Stage three</span></div>
-      <div class="card-body">
-        <div class="card-sim"><span class="card-rule"></span><span class="card-sim-text">SIM / 03</span></div>
-        <div class="card-title">Mulch</div>
-        <div class="card-blurb">Fibre fluffed into mulch, bagged, and spread back onto seeded soil.</div>
-        <div class="card-divider"></div>
-        <div class="card-foot"><span class="card-cta">Enter &#8594;</span><span class="card-tag">Moisture 8&ndash;12% / bagged</span></div>
-      </div>
-    </article>
-  </div>
-  <div class="map-dots" id="map-dots">
-    <span class="map-idx">00</span><i class="map-idx-sep"></i><span class="map-idx">01</span><i class="map-idx-sep"></i><span class="map-idx">02</span><i class="map-idx-sep"></i><span class="map-idx map-idx-green">03</span>
-  </div>
-  <div class="map-flow">Fabric &#8594; Fibre &#8594; Soil</div>
-  <div class="map-loop"><span class="loop-dot"></span><span class="loop-text">Closed loop / 4 stages</span></div>
-</section>
-
-<!-- PAGE: COLLECTION -->
-<section class="screen page page-collection" data-page-key="collection" aria-label="01 Fabric Collection">
-  <div class="page-scroll" data-scroll>
-    <div class="page-col">
-      <div class="page-sec">
-        <div class="page-intro">
-          <div class="page-stage">Stage 01</div>
-          <div class="page-title">Fabric Collection</div>
-          <div class="page-lede">Two supply streams feed Terraform: city bins and partner offcuts. Scroll to run the collection.</div>
-        </div>
-      </div>
-      <div class="page-sec">
-        <div class="page-step">
-          <div class="step-label">Stream A</div>
-          <div class="step-title">City fabric bins</div>
-          <div class="step-body">Post-consumer cotton from public drop-off bins, loaded straight into the collection truck.</div>
-        </div>
-      </div>
-      <div class="page-sec sec-right">
-        <div class="page-step">
-          <div class="step-label">Stream B</div>
-          <div class="step-title">Partner offcuts</div>
-          <div class="step-body">Undyed pre-consumer cutting waste, picked up from clothing-company partners on a scheduled route.</div>
-        </div>
-      </div>
-      <div class="page-sec">
-        <div class="page-step">
-          <div class="step-label">Consolidation</div>
-          <div class="step-title">Sorted &amp; baled</div>
-          <div class="step-body">Trucks haul both streams to the depot, where lots are inspected, sorted, and pressed into bales.</div>
-        </div>
-      </div>
-      <div class="page-sec sec-end">
-        <div class="end-label">Stage 01 complete</div>
-        <button class="btn-primary" data-action="go-pulp">Next: Fibre Purification &#8594;</button>
-        <button class="btn-ghost" data-action="back-to-map">Back to map</button>
-      </div>
-    </div>
-  </div>
-  <div class="page-top">
-    <button class="btn-back" data-action="back-to-map">&#8592; Process map</button>
-    <div class="page-top-label">01 / Fabric Collection</div>
-    <div class="progress"><div class="progress-fill"></div></div>
-  </div>
-</section>
-
-<!-- PAGE: PULP -->
-<section class="screen page page-pulp" data-page-key="pulp" aria-label="02 Fibre Purification">
-  <div class="page-scroll" data-scroll>
-    <div class="page-col">
-      <div class="page-sec">
-        <div class="page-intro">
-          <div class="page-stage">Stage 02</div>
-          <div class="page-title">Fibre Purification</div>
-          <div class="page-lede">Cotton scrap becomes clean cellulose fibre with water and machinery. No bleach, no caustics. Scroll to run the line.</div>
-        </div>
-      </div>
-      <div class="page-sec">
-        <div class="page-step">
-          <div class="step-label">Step 01</div>
-          <div class="step-title">Cut &amp; open</div>
-          <div class="step-body">Collect and inspect 100% cotton waste, remove contaminants (buttons, labels, synthetic materials, etc.), then cut, shred, and mechanically open the fibres to create a uniform feedstock for processing.</div>
-        </div>
-      </div>
-      <div class="page-sec sec-right">
-        <div class="page-step">
-          <div class="step-label">Step 02</div>
-          <div class="step-title">Warm-water wash</div>
-          <div class="step-body"> Wash the opened fibres with warm water to remove dirt, dust, and soluble residues, followed by mechanical dewatering to reduce moisture before further processing.</div>
-        </div>
-      </div>
-      <div class="page-sec">
-        <div class="page-step">
-          <div class="step-label">Step 03</div>
-          <div class="step-title">Press, refine &amp; dry</div>
-          <div class="step-body">    Mechanically refine the fibres to achieve the desired mulch consistency, screen for a uniform fibre size, then dry and fluff the final product before packaging.</div>
-        </div>
-      </div>
-      <div class="page-sec sec-end">
-        <div class="end-label">Stage 02 complete</div>
-        <button class="btn-primary" data-action="go-mulch">Next: Mulch &#8594;</button>
-        <button class="btn-ghost" data-action="back-to-map">Back to map</button>
-      </div>
-    </div>
-  </div>
-  <div class="page-top">
-    <button class="btn-back" data-action="back-to-map">&#8592; Process map</button>
-    <div class="page-top-label">02 / Fibre Purification</div>
-    <div class="progress"><div class="progress-fill"></div></div>
-  </div>
-</section>
-
-<!-- PAGE: MULCH -->
-<section class="screen page page-mulch" data-page-key="mulch" aria-label="03 Mulch">
-  <div class="page-scroll" data-scroll>
-    <div class="page-col">
-      <div class="page-sec">
-        <div class="page-intro">
-          <div class="page-stage">Stage 03</div>
-          <div class="page-title">Mulch</div>
-          <div class="page-lede">Purified fibre becomes a bagged product and returns to the soil. Scroll to finish the cycle.</div>
-        </div>
-      </div>
-      <div class="page-sec">
-        <div class="page-step">
-          <div class="step-label">Step 01</div>
-          <div class="step-title">Fluff &amp; fill</div>
-          <div class="step-body">Dried fibre is opened back into a loose, spreadable mulch and blown into bags on the weigh station.</div>
-        </div>
-      </div>
-      <div class="page-sec sec-right">
-        <div class="page-step">
-          <div class="step-label">Step 02</div>
-          <div class="step-title">Sealed &amp; shipped</div>
-          <div class="step-body">Each bag is weighed, sealed, and rolled off the line as a retail-ready product.</div>
-        </div>
-      </div>
-      <div class="page-sec">
-        <div class="page-step">
-          <div class="step-label">Step 03</div>
-          <div class="step-title">Application</div>
-          <div class="step-body">The bag is opened and mulch is spread over seeded soil. Moisture locked in, new growth begins.</div>
-        </div>
-      </div>
-      <div class="page-sec sec-end">
-        <div class="end-cycle"><span class="loop-dot loop-dot-7"></span><span class="end-label">Cycle complete</span></div>
-        <div class="end-big">Fabric &#8594; Fibre &#8594; <span class="text-green">Soil</span></div>
-        <div class="end-row">
-          <button class="btn-primary" data-action="back-to-map">Back to map</button>
-          <button class="btn-ghost" data-action="go-home">Restart at home</button>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="page-top">
-    <button class="btn-back" data-action="back-to-map">&#8592; Process map</button>
-    <div class="page-top-label">03 / Mulch</div>
-    <div class="progress"><div class="progress-fill"></div></div>
-  </div>
-</section>
-
-<div class="veil" id="veil"></div>
 
 </body>
 </html>

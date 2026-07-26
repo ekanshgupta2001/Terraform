@@ -1,215 +1,224 @@
-/* Horizon — app shell. Ports the design prototype's state machine:
-   home → map (4 cards) → scroll-driven pages (collection / pulp / mulch). */
+/* Terraform — page glue. The heavy lifting lives in the <tf-stage> and
+   <terraform-home-world> custom elements; this handles the third section's
+   caption swap (stage copy -> mission statement, ported from the prototype's
+   Component), the phase gates, and the fast-scroll jumps between phases.
+
+   A [data-tf-gate] section stops the page dead at its end until its button is
+   pressed. The lock is `overflow:hidden` on the root rather than a scroll-position
+   clamp: a clamp can only correct after the browser has already scrolled and
+   painted, which reads as a lurch-and-snap and jitters against trackpad momentum.
+   The gate clears once passed, so re-reviewing earlier phases is free. */
 (function () {
   'use strict';
 
-  var body = document.body;
-  var veil = document.getElementById('veil');
-  var track = document.getElementById('map-track');
-  var cards = Array.prototype.slice.call(track.querySelectorAll('.card'));
-  var dashes = Array.prototype.slice.call(document.querySelectorAll('#map-dots .map-idx'));
+  var REVEAL = 0.96;  // track progress at which a phase's button fades up
+  var passed = {};    // track index -> gate already cleared
+  var busy = false;   // a fast-scroll tween owns the scroll position
+  var locked = null;  // lockY while a gate holds us, else null
+  var touchY = 0;
 
-  var pages = {};
-  Array.prototype.forEach.call(document.querySelectorAll('.page'), function (el) {
-    pages[el.getAttribute('data-page-key')] = {
-      root: el,
-      scroll: el.querySelector('.page-scroll'),
-      fill: el.querySelector('.progress-fill')
-    };
-  });
+  function tracks() { return document.querySelectorAll('[data-tf-track]'); }
 
-  var state = { mode: 'home', mapIndex: 1, page: null };
-  var acc = 0, lastNav = 0, enterT = 0;
-  // Map wheel state: horizontal deltas accumulate into mapAcc; a >160ms pause
-  // between wheel events resets it so separate gestures don't build up drift.
-  var mapAcc = 0, lastWheelT = 0;
-
-  function world() { return document.querySelector('horizon-world'); }
-  function setWorldMode(m) { var w = world(); if (w && w.setMode) w.setMode(m); }
-  function setWorldProgress(p) { var w = world(); if (w && w.setProgress) w.setProgress(p); }
-
-  function pageIdx() { return { collection: 1, pulp: 2, mulch: 3 }[state.page] || 1; }
-
-  function render() {
-    body.setAttribute('data-mode', state.mode);
-    if (state.page) body.setAttribute('data-page', state.page);
-    else body.removeAttribute('data-page');
-    track.style.setProperty('--map-shift', (29 - 48 * state.mapIndex) + 'vw');
-    cards.forEach(function (c, i) {
-      c.classList.toggle('is-active', i === state.mapIndex);
-      c.classList.toggle('is-left', i < state.mapIndex);
-      c.classList.toggle('is-right', i > state.mapIndex);
-    });
-    dashes.forEach(function (d, i) {
-      d.classList.toggle('is-active', i === state.mapIndex);
-    });
+  // Shared with tf-stages.js so the progress formula stays in one place.
+  function TP(track) {
+    return window.__tfTrackProgress ? window.__tfTrackProgress(track) : 0;
   }
 
-  function veilTo(fn) {
-    veil.classList.add('on');
-    setTimeout(function () { fn(); veil.classList.remove('on'); }, 380);
+  // Where a gated track stops you: the last pinned position, exactly where p hits 1.
+  function lockY(track) {
+    return track.offsetTop + Math.max(0, track.offsetHeight - innerHeight);
   }
 
-  function setMapIndex(i) {
-    state.mapIndex = Math.max(0, Math.min(3, i));
-    render();
-  }
-
-  function toMap(idx) {
-    mapAcc = 0;
-    if (state.mode === 'page') {
-      veilTo(function () {
-        setWorldMode('map');
-        state.mode = 'map';
-        state.page = null;
-        state.mapIndex = idx == null ? 1 : idx;
-        render();
-      });
-    } else {
-      acc = 0;
-      setWorldMode('map');
-      state.mode = 'map';
-      state.mapIndex = idx == null ? 1 : idx;
-      render();
+  // The topmost gate still to clear, wherever we currently are.
+  function gateFor() {
+    var ts = tracks();
+    for (var i = 0; i < ts.length; i++) {
+      if (!ts[i].hasAttribute('data-tf-gate') || passed[i]) continue;
+      // Deadlock guards: with no scroll runway progress never reaches 1 and the
+      // button never reveals, so locking here would strand the reader.
+      if (ts[i].offsetHeight - innerHeight <= 0) continue;
+      if (!ts[i].querySelector('[data-tf-goto]')) continue;
+      return { i: i, y: lockY(ts[i]) };
     }
+    return null;
   }
 
-  function toHome() {
-    acc = 0;
-    setWorldMode('home');
-    state.mode = 'home';
-    state.page = null;
-    render();
+  function lock(y) {
+    if (locked !== null) return;
+    locked = y;
+    scrollTo(0, y);
+    document.documentElement.style.overflow = 'hidden';
   }
 
-  function goHome() {
-    veilTo(function () {
-      setWorldMode('home');
-      state.mode = 'home';
-      state.page = null;
-      render();
-    });
+  function unlock() {
+    if (locked === null) return;
+    locked = null;
+    document.documentElement.style.overflow = '';
   }
 
-  function enterPage(key) {
-    enterT = Date.now();
-    veilTo(function () {
-      setWorldMode(key);
-      state.mode = 'page';
-      state.page = key;
-      render();
-      var pg = pages[key];
-      pg.scroll.scrollTop = 0;
-      pg.fill.style.width = '0%';
-      setWorldProgress(0);
-    });
+  // Would this pending scroll delta carry us across the gate? Answering *before*
+  // the browser scrolls is what keeps the lock from overshooting.
+  function wouldCross(delta) {
+    if (locked !== null || busy || delta <= 0) return null;
+    var g = gateFor();
+    return (g && scrollY <= g.y && scrollY + delta >= g.y) ? g.y : null;
   }
 
-  function activateCard(i) {
-    if (i === 0) toHome();
-    else enterPage(['', 'collection', 'pulp', 'mulch'][i]);
+  // Backstop for movement the input handlers can't see: scrollbar drag, anchor
+  // jumps, a restored position after refresh.
+  function checkGate() {
+    if (busy) return;
+    if (locked !== null) {
+      // overflow:hidden stops the user but not programmatic scrolling — find-in-page
+      // and scroll anchoring still move us, which would strand the reader away from
+      // the lock with no button and no way to scroll. Snapping back only ever runs
+      // for those, never for input, so it cannot reintroduce momentum jitter.
+      if (Math.abs(scrollY - locked) > 1) scrollTo(0, locked);
+      return;
+    }
+    var g = gateFor();
+    if (g && scrollY >= g.y) lock(g.y);
   }
 
-  // ---------- global input ----------
+  function swapCaption() {
+    var track = tracks()[2];
+    var stage = document.querySelector('[data-tf-cap="stage"]');
+    var mission = document.querySelector('[data-tf-cap="mission"]');
+    if (!track || !stage || !mission) return;
+    var showMission = TP(track) > 0.885;
+    stage.style.opacity = showMission ? '0' : '1';
+    mission.style.opacity = showMission ? '1' : '0';
+  }
 
-  window.addEventListener('wheel', function (e) {
-    var m = state.mode;
-    var now = Date.now();
-    if (now - lastWheelT > 160) mapAcc = 0;
-    lastWheelT = now;
-    if (m === 'home') {
-      e.preventDefault();
-      acc += e.deltaY;
-      if (acc < 0) acc = 0;
-      if (acc > 140) { acc = 0; toMap(1); }
-    } else if (m === 'map') {
-      e.preventDefault();
-      mapAcc += e.deltaX;
-      if (Math.abs(mapAcc) > 60 && now - lastNav > 100) {
-        lastNav = now;
-        setMapIndex(state.mapIndex + (mapAcc > 0 ? 1 : -1));
-        mapAcc = 0;
+  function updateButtons() {
+    var btns = document.querySelectorAll('[data-tf-goto]');
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      var track = b.closest('[data-tf-track]');
+      // Reveal only while the phase is both finished AND still the one pinned on
+      // screen: progress clamps at 1 forever once a track is passed, so without the
+      // second test a scrolled-past button stays live in the tab order.
+      // The 2px slack matters: at a gate's lock point — and at the document's maximum
+      // scroll, where Home lives — r.bottom lands on innerHeight and sub-pixel
+      // rounding of the vh-based heights can leave it a fraction short.
+      var on = false;
+      if (track) {
+        var r = track.getBoundingClientRect();
+        on = TP(track) > REVEAL && r.top <= 0 && r.bottom >= innerHeight - 2;
       }
+      b.style.opacity = on ? '1' : '0';
+      b.style.transform = on ? 'none' : 'translateY(10px)';
+      b.style.pointerEvents = on ? 'auto' : 'none';
+      b.disabled = !on; // also keeps hidden buttons out of the tab order
     }
+  }
+
+  // Snap every stage's damped scrub to its new position. Without this the scene
+  // keeps gliding for ~1.5s after a jump, since _p only eases 16% per frame.
+  function syncStages() {
+    var stages = document.querySelectorAll('tf-stage');
+    for (var i = 0; i < stages.length; i++) {
+      var el = stages[i];
+      var track = el.closest('[data-tf-track]');
+      if (track && el.setProgress) el.setProgress(TP(track));
+    }
+  }
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function goTo(key) {
+    if (busy) return;
+    var y = 0;
+    if (key !== 'home') {
+      var dest = tracks()[+key];
+      if (!dest) return;
+      y = dest.offsetTop;
+    }
+    // Clear the gate we're leaving and release the lock before moving, so neither
+    // the backstop nor overflow:hidden interferes with the tween.
+    var ts = tracks();
+    for (var i = 0; i < ts.length; i++) {
+      if (ts[i].hasAttribute('data-tf-gate') && scrollY >= lockY(ts[i]) - 1) passed[i] = true;
+    }
+    unlock();
+
+    busy = true;
+    var from = scrollY, delta = y - from, t0 = null;
+    // distance-scaled: a phase hop (~5000px) runs ~625ms, the long haul home caps out
+    var dur = Math.min(1200, Math.max(600, Math.abs(delta) / 8));
+    requestAnimationFrame(function step(ts2) {
+      if (t0 === null) t0 = ts2;
+      var k = Math.min(1, (ts2 - t0) / dur);
+      scrollTo(0, from + delta * easeInOutCubic(k));
+      if (k < 1) { requestAnimationFrame(step); return; }
+      scrollTo(0, y);
+      busy = false;
+      syncStages();
+      onScroll();
+    });
+  }
+
+  // Buttons first: the button must already be revealed on the frame the lock
+  // engages, so the reader never meets a locked page without its way out.
+  function onScroll() {
+    swapCaption();
+    updateButtons();
+    checkGate();
+  }
+
+  function onResize() {
+    if (locked !== null) {          // vh-based heights move with the viewport
+      var g = gateFor();
+      if (g) { locked = g.y; scrollTo(0, g.y); }
+    }
+    onScroll();
+  }
+
+  addEventListener('wheel', function (e) {
+    if (locked !== null) { e.preventDefault(); return; } // kill overscroll bounce
+    var y = wouldCross(e.deltaY);
+    if (y !== null) { e.preventDefault(); lock(y); }
   }, { passive: false });
 
-  window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && state.mode === 'page') toMap(pageIdx());
-    if (state.mode === 'map') {
-      if (e.key === 'ArrowRight') setMapIndex(state.mapIndex + 1);
-      if (e.key === 'ArrowLeft') setMapIndex(state.mapIndex - 1);
-      if (e.key === 'Enter') activateCard(state.mapIndex);
-    }
-    if (state.mode === 'home' && (e.key === 'ArrowDown' || e.key === ' ')) toMap(1);
-  });
-
-  window.addEventListener('pointermove', function (e) {
-    var w = world();
-    if (w && w.setPointer) {
-      w.setPointer((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
-    }
-  });
-
-  // Touch: swipe up on home enters the map; horizontal swipe on map navigates cards.
-  var touchX = 0, touchY = 0;
-  window.addEventListener('touchstart', function (e) {
-    touchX = e.touches[0].clientX;
+  addEventListener('touchstart', function (e) {
     touchY = e.touches[0].clientY;
   }, { passive: true });
-  window.addEventListener('touchend', function (e) {
-    var dx = e.changedTouches[0].clientX - touchX;
-    var dy = e.changedTouches[0].clientY - touchY;
-    if (state.mode === 'home' && dy < -60 && Math.abs(dy) > Math.abs(dx)) toMap(1);
-    else if (state.mode === 'map' && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
-      var now = Date.now();
-      if (now - lastNav > 430) {
-        lastNav = now;
-        setMapIndex(state.mapIndex + (dx < 0 ? 1 : -1));
-      }
+
+  addEventListener('touchmove', function (e) {
+    if (locked !== null) { e.preventDefault(); return; }
+    var y = wouldCross(touchY - e.touches[0].clientY); // finger up = scrolling down
+    touchY = e.touches[0].clientY;
+    if (y !== null) { e.preventDefault(); lock(y); }
+  }, { passive: false });
+
+  addEventListener('keydown', function (e) {
+    var nav = ['PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End', ' '];
+    if (nav.indexOf(e.key) === -1) return;
+    if (locked !== null) { e.preventDefault(); return; }
+    var step = e.key === 'ArrowDown' ? 40 : (e.key === 'PageDown' || e.key === ' ') ? innerHeight * 0.9
+      : e.key === 'End' ? document.body.scrollHeight : 0;
+    var y = wouldCross(step);
+    if (y !== null) { e.preventDefault(); lock(y); }
+  });
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-tf-goto]');
+    if (b && !b.disabled) goTo(b.getAttribute('data-tf-goto'));
+  });
+
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onResize);
+
+  // Browsers restore scroll position on refresh; any gate above it was already
+  // cleared, so seed those rather than yanking the reader backwards.
+  (function seedPassed() {
+    var ts = tracks();
+    for (var i = 0; i < ts.length; i++) {
+      if (ts[i].hasAttribute('data-tf-gate') && scrollY > lockY(ts[i])) passed[i] = true;
     }
-  }, { passive: true });
+  })();
 
-  // ---------- map cards ----------
-
-  cards.forEach(function (c) {
-    c.addEventListener('click', function () { activateCard(+c.getAttribute('data-index')); });
-  });
-
-  // ---------- pages ----------
-
-  Object.keys(pages).forEach(function (key) {
-    var pg = pages[key];
-    pg.scroll.addEventListener('scroll', function () {
-      var el = pg.scroll;
-      var p = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight);
-      setWorldProgress(p);
-      pg.fill.style.width = (p * 100) + '%';
-    });
-    pg.scroll.addEventListener('wheel', function (e) {
-      if (pg.scroll.scrollTop <= 2 && e.deltaY < -32 && Date.now() - enterT > 900) toMap(pageIdx());
-    });
-  });
-
-  Array.prototype.forEach.call(document.querySelectorAll('[data-action]'), function (btn) {
-    btn.addEventListener('click', function () {
-      var action = btn.getAttribute('data-action');
-      if (action === 'back-to-map') toMap(pageIdx());
-      else if (action === 'go-pulp') enterPage('pulp');
-      else if (action === 'go-mulch') enterPage('mulch');
-      else if (action === 'go-home') goHome();
-    });
-  });
-
-  // ---------- reduced motion ----------
-
-  var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  function applyMotion() {
-    var w = world();
-    if (w && w.setMotion) w.setMotion(motionQuery.matches ? 'reduced' : 'full');
-  }
-  applyMotion();
-  if (motionQuery.addEventListener) motionQuery.addEventListener('change', applyMotion);
-  else if (motionQuery.addListener) motionQuery.addListener(applyMotion);
-
-  render();
+  onScroll();
 })();

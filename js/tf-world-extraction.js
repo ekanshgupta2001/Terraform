@@ -38,7 +38,7 @@
     scene.background = new THREE.Color(0xd4d7dd);
     scene.fog = new THREE.Fog(0xd4d7dd, 34, 95);
     const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 240);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setSize(1280, 720, false); renderer.setPixelRatio(1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
     const hemi = new THREE.HemisphereLight(0xffffff, 0x9aa0ab, 1.0); scene.add(hemi);

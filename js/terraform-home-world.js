@@ -129,6 +129,12 @@
       sun.shadow.camera.left = -30; sun.shadow.camera.right = 30;
       sun.shadow.camera.top = 24; sun.shadow.camera.bottom = -24;
       sun.shadow.camera.far = 200; sun.shadow.bias = -0.0006;
+      // The sun never moves and, with the foliage sway living in vertex shaders, no
+      // shadow caster moves either — so re-rendering this 2048² map every frame was
+      // redrawing the whole scene for an identical result. Refresh it only when the
+      // contents actually change (startup, and again once the GLBs land).
+      sun.shadow.autoUpdate = false;
+      let shadowRefresh = 4;
       scene.add(sun, sun.target);
       scene.add(new T.HemisphereLight(0x4a6b45, 0x1e2412, 0.9));
       const fill = new T.DirectionalLight(0x6aa878, 0.34); fill.position.set(-24, 14, 26); scene.add(fill);
@@ -237,6 +243,21 @@
           'transformed.z += cos(uWind*1.2 + wp0.x*0.9) * 0.04 * wA;\n' +
           '#endif');
       };
+      // Shared idle sway for instanced foliage: same uWind clock as the grass above,
+      // phase taken from the instance's world origin so every part of one plant moves
+      // together. This replaces per-object rotation writes in the animate loop.
+      const swayMat = (mat, amp) => {
+        mat.onBeforeCompile = (sh) => {
+          sh.uniforms.uWind = windU;
+          sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+            'vec3 transformed = vec3(position);\n' +
+            '#ifdef USE_INSTANCING\n' +
+            'vec4 wp0 = instanceMatrix * vec4(0.0,0.0,0.0,1.0);\n' +
+            'transformed.x += sin(uWind * 0.75 + wp0.x * 0.4 + wp0.z * 0.55) * (' + amp + ');\n' +
+            '#endif');
+        };
+      };
+
       const N_GRASS = 81000;
       const grass = new T.InstancedMesh(grassGeo, grassMat, N_GRASS);
       grass.castShadow = true;
@@ -279,35 +300,55 @@
       const windBushes = [];
 
       // ---------- crimson poppies scattered through the field ----------
+      // Instanced: this was 600 Groups of 6 meshes each — 3,600 draw calls, plus a
+      // fresh stem material per poppy. The placement maths below is untouched; the
+      // transforms are baked out of a scratch hierarchy that mirrors the old Group
+      // layout exactly, so the field lands where it always did.
       const poppyPetal = new T.MeshStandardMaterial({ color: 0xb0243a, roughness: 0.5, side: T.DoubleSide, emissive: 0x40080f, emissiveIntensity: 0.5 });
       const poppyCore = new T.MeshStandardMaterial({ color: 0x1a1208, roughness: 0.8 });
-      const poppies = [];
-      for (let i = 0; i < 600; i++) {
+      const poppyStemMat = new T.MeshStandardMaterial({ color: 0x3f7a4a, roughness: 0.7 });
+      swayMat(poppyStemMat, '0.025 * position.y');
+      swayMat(poppyPetal, '0.021');
+      swayMat(poppyCore, '0.021');
+      const N_POPPY = 600;
+      const poppyStemGeo = new T.CylinderGeometry(0.012, 0.016, 1, 5);
+      poppyStemGeo.translate(0, 0.5, 0); // unit height, base at y=0, so scale.y == h
+      const poppyStems = new T.InstancedMesh(poppyStemGeo, poppyStemMat, N_POPPY);
+      const poppyPetals = new T.InstancedMesh(new T.SphereGeometry(0.09, 8, 6), poppyPetal, N_POPPY * 4);
+      const poppyCores = new T.InstancedMesh(new T.SphereGeometry(0.035, 8, 6), poppyCore, N_POPPY);
+      // castShadow used to be set on the poppy *Group*, which three.js ignores for
+      // children — poppies have never cast shadows. Keep it that way.
+      [poppyStems, poppyPetals, poppyCores].forEach((m) => { m.castShadow = false; m.frustumCulled = false; });
+      for (let i = 0; i < N_POPPY; i++) {
         let x, z;
         if (i < 380) { x = rnd(-18, 27); z = rnd(-11, 11); } else { x = rnd(-38, 38); z = rnd(-28, -11); }
         if (inClearing(x, z) || wordZone(x, z)) { x = rnd(-38, 38); z = rnd(-28, -13); }
-        const p = new T.Group();
+        const p = new T.Object3D();
         const h = rnd(0.4, 0.85);
-        const stem = new T.Mesh(new T.CylinderGeometry(0.012, 0.016, h, 5), new T.MeshStandardMaterial({ color: 0x3f7a4a, roughness: 0.7 }));
-        stem.position.y = h / 2;
-        const bloom = new T.Group();
+        const stem = new T.Object3D();
+        stem.scale.y = h;
+        const bloom = new T.Object3D();
+        const petals = [];
         for (let k = 0; k < 4; k++) {
-          const petal = new T.Mesh(new T.SphereGeometry(0.09, 8, 6), poppyPetal);
+          const petal = new T.Object3D();
           petal.scale.set(1.1, 0.28, 0.75);
           petal.position.set(Math.cos(k * 1.57) * 0.07, 0, Math.sin(k * 1.57) * 0.07);
           petal.rotation.y = k * 1.57;
           petal.rotation.x = 0.28;
-          bloom.add(petal);
+          bloom.add(petal); petals.push(petal);
         }
-        const core = new T.Mesh(new T.SphereGeometry(0.035, 8, 6), poppyCore);
+        const core = new T.Object3D();
         bloom.add(core);
         bloom.position.y = h;
         p.add(stem, bloom);
         p.position.set(x, gh(x, z), z);
         p.rotation.y = rnd(0, 6);
-        p.castShadow = true;
-        scene.add(p); poppies.push(p);
+        p.updateMatrixWorld(true);
+        poppyStems.setMatrixAt(i, stem.matrixWorld);
+        poppyCores.setMatrixAt(i, core.matrixWorld);
+        for (let k = 0; k < 4; k++) poppyPetals.setMatrixAt(i * 4 + k, petals[k].matrixWorld);
       }
+      scene.add(poppyStems, poppyPetals, poppyCores);
 
       // ---------- mulch fibre bedding ----------
       const mulchGeo = new T.CylinderGeometry(0.014, 0.017, 1, 5, 1);
@@ -459,39 +500,50 @@
       }
 
       // ---------- seedlings ----------
+      // Instanced, same as the poppies above: ~460 seedlings were ~2,070 meshes. The
+      // stem curve's X/Z control points were always fixed and only its Y scaled with
+      // h, so one unit-height tube plus a per-instance Y scale reproduces it exactly.
       const stemMat = new T.MeshStandardMaterial({ color: 0x4a8354, roughness: 0.6 });
       const leafMat = new T.MeshStandardMaterial({ color: 0x3f8f57, roughness: 0.65, side: T.DoubleSide, emissive: 0x0c2a16, emissiveIntensity: 0.08 });
-      function makeSeedling(h) {
-        const g = new T.Group();
-        const curve = new T.CatmullRomCurve3([new T.Vector3(0, 0, 0), new T.Vector3(0.03, h * 0.5, 0.01), new T.Vector3(0.08, h, 0.03)]);
-        const stem = new T.Mesh(new T.TubeGeometry(curve, 8, 0.03, 6), stemMat);
-        stem.castShadow = true;
+      swayMat(stemMat, '0.020 * position.y');
+      swayMat(leafMat, '0.018');
+      const N_SEED = 461; // the focal seedling + up to 460 scattered, some skipped below
+      const seedCurve = new T.CatmullRomCurve3([new T.Vector3(0, 0, 0), new T.Vector3(0.03, 0.5, 0.01), new T.Vector3(0.08, 1, 0.03)]);
+      const seedStems = new T.InstancedMesh(new T.TubeGeometry(seedCurve, 8, 0.03, 6), stemMat, N_SEED);
+      const seedLeaves = new T.InstancedMesh(new T.SphereGeometry(0.12, 10, 8), leafMat, N_SEED * 4);
+      [seedStems, seedLeaves].forEach((m) => { m.castShadow = true; m.frustumCulled = false; });
+      let nSeed = 0, nLeaf = 0;
+      function addSeedling(h, px, py, pz, ry) {
+        const g = new T.Object3D();
+        const stem = new T.Object3D();
+        stem.scale.y = h;
         g.add(stem);
+        const leaves = [];
         const nl = 2 + (Math.random() * 3 | 0);
         for (let i = 0; i < nl; i++) {
-          const leaf = new T.Mesh(new T.SphereGeometry(0.12, 10, 8), leafMat);
+          const leaf = new T.Object3D();
           leaf.scale.set(1.5, 0.16, 0.6);
           const a = i * 2.4 + rnd(0, 0.6);
           leaf.position.set(0.08 + Math.cos(a) * 0.13, h * rnd(0.72, 1), 0.03 + Math.sin(a) * 0.13);
           leaf.rotation.set(rnd(-0.55, 0.4), a, rnd(0.5, 1.0));
-          leaf.castShadow = true;
-          g.add(leaf);
+          g.add(leaf); leaves.push(leaf);
         }
-        return g;
+        g.position.set(px, py, pz);
+        g.rotation.y = ry;
+        g.updateMatrixWorld(true);
+        seedStems.setMatrixAt(nSeed++, stem.matrixWorld);
+        for (const l of leaves) seedLeaves.setMatrixAt(nLeaf++, l.matrixWorld);
       }
-      const hero = makeSeedling(1.2);
-      hero.position.set(8, gh(8, 0) + 0.02, 0);
-      scene.add(hero);
-      const plants = [hero];
+      addSeedling(1.2, 8, gh(8, 0) + 0.02, 0, 0);
       for (let i = 0; i < 460; i++) {
         const x = rnd(2.5, 26), z = rnd(-10, 10);
         if (Math.hypot(x - 8, z) < 1.1 || Math.hypot(x - 13.5, z + 4.5) < 3.4 || wordZone(x, z)) continue;
         if (inClearing(x, z) && Math.hypot(x - 8, z) > 6.4) continue;
-        const s = makeSeedling(rnd(0.35, 0.9));
-        s.position.set(x, gh(x, z) + 0.02, z);
-        s.rotation.y = rnd(0, 6);
-        scene.add(s); plants.push(s);
+        addSeedling(rnd(0.35, 0.9), x, gh(x, z) + 0.02, z, rnd(0, 6));
       }
+      seedStems.count = nSeed;
+      seedLeaves.count = nLeaf;
+      scene.add(seedStems, seedLeaves);
 
       // ---------- fibre vortex ----------
       const dotTex = (() => {
@@ -628,6 +680,7 @@
         obj.position.x += x - c.x; obj.position.z += z - c.z; obj.position.y += gh(x, z) - box.min.y;
       }
       Promise.all([loadGLB('./assets/tree.glb'), loadGLB('./assets/truck-loaded.glb'), loadGLB('./assets/grass-patch.glb'), loadGLB('./assets/flowers.glb'), loadGLB('./assets/bush.glb'), loadGLB('./assets/bin.glb'), loadGLB('./assets/rocks.glb')]).then(([treeSrc, truckSrc, grassSrc, flowerSrc, bushSrc, binSrc, rockSrc]) => {
+        shadowRefresh = 4; // new casters just arrived — rebake the frozen shadow map
         const prep = (o) => { o.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } }); return o; };
         const truck = prep(truckSrc);
         groundIt(truck, 13.5, -4.5, 3.0, -0.5);
@@ -730,9 +783,14 @@
       const look = new T.Vector3();
       const ffPhase = [];
       for (let i = 0; i < 40; i++) ffPhase.push(rnd(0, 6.28));
+      // simT accumulates only the time we actually rendered, so a pause (scrolled
+      // away, background tab) leaves no gap for the camera to jump across. The clamp
+      // covers the first frame back as well as any GC or load stall.
+      let simT = 0;
       const animate = () => {
         this._raf = requestAnimationFrame(animate);
-        const t = clock.getElapsedTime();
+        simT += Math.min(0.1, clock.getDelta());
+        const t = simT;
         smx += (mx - smx) * 0.04; smy += (my - smy) * 0.04;
         cam.position.set(
           basePos.x + Math.sin(t * 0.07) * 0.18 + smx * 0.28,
@@ -772,14 +830,35 @@
         for (let i = 0; i < windBushes.length; i++) { const b = windBushes[i]; b.rotation.z = Math.sin(t * 0.6 + i * 1.3) * 0.014; b.rotation.x = Math.cos(t * 0.5 + i) * 0.009; }
         for (const cl of clouds) { cl.position.x += cl.userData.drift; if (cl.position.x > 320) cl.position.x = -200; }
         dust.rotation.y = t * 0.007;
-        for (let i = 0; i < plants.length; i++) plants[i].rotation.z = Math.sin(t * 0.8 + i * 1.7) * 0.02;
-        for (let i = 0; i < poppies.length; i++) poppies[i].rotation.z = Math.sin(t * 0.7 + i * 2.1) * 0.03;
+        // (poppy + seedling sway now runs in their vertex shaders — see swayMat)
         for (const m of mists) m.position.x += Math.sin(t * m.userData.sp) * 0.003;
+        if (shadowRefresh > 0) { sun.shadow.needsUpdate = true; shadowRefresh--; }
         renderer.render(scene, cam);
       };
+
+      // This is a full 4.8M-triangle scene. Rendering it while it sits scrolled
+      // off-screen was by far the largest cost on the page, so run it only while it
+      // is actually visible and the tab is in the foreground.
+      let onScreen = true;
+      const pump = () => {
+        const want = onScreen && !document.hidden;
+        if (want && !this._raf) animate();
+        else if (!want && this._raf) { cancelAnimationFrame(this._raf); this._raf = 0; }
+      };
+      this._io = new IntersectionObserver((es) => {
+        onScreen = es.some((e) => e.isIntersecting);
+        pump();
+      });
+      this._io.observe(this);
+      this._onVis = pump;
+      document.addEventListener('visibilitychange', this._onVis);
       animate();
     }
-    disconnectedCallback() { if (this._raf) cancelAnimationFrame(this._raf); }
+    disconnectedCallback() {
+      if (this._raf) cancelAnimationFrame(this._raf);
+      if (this._io) this._io.disconnect();
+      if (this._onVis) document.removeEventListener('visibilitychange', this._onVis);
+    }
   }
   if (!customElements.get('terraform-home-world')) customElements.define('terraform-home-world', TFHome);
 })();

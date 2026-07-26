@@ -84,7 +84,7 @@
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x24301c, 0.013);
     const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 320);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setSize(1280, 720, false); renderer.setPixelRatio(1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -102,6 +102,46 @@
     const flowerRoot = flowersSrc.getObjectByName('Flowers') || flowersSrc.children[0] || flowersSrc;
     const flowerProtos = flowerRoot.children.slice().map((ch) => { const w = new THREE.Group(); const c = ch.clone(true); c.position.set(0, 0, 0); w.add(c); fitAndGround(THREE, w, 1, 'y'); w.traverse((o) => { if (o.isMesh) o.castShadow = true; }); return w; });
     function makeFlower(H, withBloom, seedv) { const r = mulberry32(seedv | 0); const outer = new THREE.Group(); const inner = flowerProtos[Math.floor(r() * flowerProtos.length)].clone(true); inner.rotation.y = r() * 6.28; inner.scale.multiplyScalar(H * (0.8 + r() * 0.3)); outer.add(inner); return outer; }
+    // Scatter helper: draws N copies of a prototype as one InstancedMesh per mesh
+    // inside it, rather than N cloned hierarchies. The meadow alone cloned the grass
+    // GLB 1,270 times, which was the largest single cost in this scene. Placement is
+    // produced by posing the prototype itself and reading its world matrices, so the
+    // result is identical to the clone-and-place code this replaces.
+    function scatter(proto, max) {
+      const parts = [];
+      proto.traverse((o) => {
+        if (!o.isMesh) return;
+        const im = new THREE.InstancedMesh(o.geometry, o.material, max);
+        im.castShadow = o.castShadow; im.receiveShadow = o.receiveShadow;
+        parts.push({ im, src: o });
+      });
+      const baseS = proto.scale.clone(), baseR = proto.rotation.clone();
+      let n = 0;
+      return {
+        add(x, z, rotY, s) {
+          if (n >= max) return;
+          proto.position.set(x, 0, z);
+          proto.rotation.set(baseR.x, rotY, baseR.z);
+          proto.scale.copy(baseS).multiplyScalar(s);
+          proto.updateMatrixWorld(true);
+          for (const p of parts) p.im.setMatrixAt(n, p.src.matrixWorld);
+          n++;
+        },
+        commit() {
+          proto.position.set(0, 0, 0); proto.rotation.copy(baseR); proto.scale.copy(baseS);
+          // Bound the filled instances so three.js can still cull the scatter as a
+          // whole; without this the default geometry sphere sits at the origin and
+          // culls wrongly, and disabling culling would draw every off-camera copy.
+          for (const p of parts) {
+            p.im.count = n;
+            p.im.instanceMatrix.needsUpdate = true;
+            p.im.computeBoundingSphere();
+            scene.add(p.im);
+          }
+        },
+      };
+    }
+
     // ── lights ─────────────────────────────────────────────────
     const hemi = new THREE.HemisphereLight(0x9bba80, 0x2f3a1c, 1.22); scene.add(hemi);
     scene.add(new THREE.AmbientLight(0x5c6e50, 0.4));
@@ -197,6 +237,10 @@
     // ── deep vista dressing (reads on the final pull-out) ──────
     { const rv = mulberry32(1207);
       const clearOf = (x, z) => !(x > 4 && x < 22 && z > -9 && z < 1) && !(x > -25 && x < -12 && z > -6 && z < 6) && Math.abs(z) > 2.2;
+      // Instanced scatters for the three protos placed in bulk below. Each .add() call
+      // binds its random values to locals first, so the mulberry32 draw order — and
+      // therefore the exact layout — matches the clone-based code it replaces.
+      const gScat = scatter(grassProto, 1270), bScat = scatter(bushProto, 107), rScat = scatter(rocksProto, 27);
       // blue-noise sampler: rejects any pick that lands too close to an earlier one,
       // so growth spreads across the whole plain instead of bunching near the bed
       const placed = [];
@@ -255,22 +299,22 @@
       for (let i = 0; i < 96; i++) {
         const s = pick(-86, 96, -74, 16, 7);
         if (!s) continue;
-        const b = bushProto.clone(true); b.scale.multiplyScalar(0.8 + rv() * 1.6);
-        b.rotation.y = rv() * 6.28; b.position.set(s[0], 0, s[1]); scene.add(b);
+        const bs = 0.8 + rv() * 1.6, br = rv() * 6.28;
+        bScat.add(s[0], s[1], br, bs);
       }
       // meadow grass carpeting the whole plain, including the near foreground
       for (let i = 0; i < 560; i++) {
         const x = -92 + rv() * 190, z = 20 - Math.pow(rv(), 0.72) * 100;
         if (!clearOf(x, z)) continue;
-        const p = grassProto.clone(true); p.rotation.y = rv() * 6.28;
-        p.scale.multiplyScalar(0.85 + rv() * 1.9); p.position.set(x, 0, z); scene.add(p);
+        const gr = rv() * 6.28, gs = 0.85 + rv() * 1.9;
+        gScat.add(x, z, gr, gs);
       }
       // dense low tufts hugging the camera-side ground so the closing frame is never bare
       for (let i = 0; i < 240; i++) {
         const x = -34 + rv() * 76, z = -2 + rv() * 20;
         if (!clearOf(x, z)) continue;
-        const p = grassProto.clone(true); p.rotation.y = rv() * 6.28;
-        p.scale.multiplyScalar(1.1 + rv() * 1.5); p.position.set(x, 0, z); scene.add(p);
+        const gr = rv() * 6.28, gs = 1.1 + rv() * 1.5;
+        gScat.add(x, z, gr, gs);
       }
       // wildflowers in loose drifts, each drift far from the others
       for (let d = 0; d < 20; d++) {
@@ -287,8 +331,8 @@
       for (let i = 0; i < 20; i++) {
         const s = pick(-78, 88, -68, 12, 13);
         if (!s) continue;
-        const r = rocksProto.clone(true); r.scale.multiplyScalar(0.5 + rv() * 1.3);
-        r.rotation.y = rv() * 6.28; r.position.set(s[0], 0, s[1]); scene.add(r);
+        const rs = 0.5 + rv() * 1.3, rr = rv() * 6.28;
+        rScat.add(s[0], s[1], rr, rs);
       }
       // ── camera-side foreground wedge (bottom third of the finale frame) ──
       // exempt from clearOf: this is the open ground BETWEEN the bed and the camera,
@@ -297,14 +341,14 @@
         for (let i = 0; i < 320; i++) {
           const x = 0 + rv() * 20, z = 1.2 + rv() * 8.5;
           if (!freeFg(x, z)) continue;
-          const p = grassProto.clone(true); p.rotation.y = rv() * 6.28;
-          p.scale.multiplyScalar(1.25 + rv() * 1.5); p.position.set(x, 0, z); scene.add(p);
+          const gr = rv() * 6.28, gs = 1.25 + rv() * 1.5;
+          gScat.add(x, z, gr, gs);
         }
         for (let i = 0; i < 150; i++) {
           const x = -14 + rv() * 44, z = 1.5 + rv() * 14;
           if (!freeFg(x, z)) continue;
-          const p = grassProto.clone(true); p.rotation.y = rv() * 6.28;
-          p.scale.multiplyScalar(1.1 + rv() * 1.6); p.position.set(x, 0, z); scene.add(p);
+          const gr = rv() * 6.28, gs = 1.1 + rv() * 1.6;
+          gScat.add(x, z, gr, gs);
         }
         for (let d = 0; d < 9; d++) {
           const cx = 1 + rv() * 17, cz = 1.6 + rv() * 7.5;
@@ -318,16 +362,17 @@
         for (let i = 0; i < 11; i++) {
           const x = -2 + rv() * 22, z = 2 + rv() * 7.5;
           if (!freeFg(x, z)) continue;
-          const b = bushProto.clone(true); b.scale.multiplyScalar(0.5 + rv() * 0.62);
-          b.rotation.y = rv() * 6.28; b.position.set(x, 0, z); scene.add(b);
+          const bs = 0.5 + rv() * 0.62, br = rv() * 6.28;
+          bScat.add(x, z, br, bs);
         }
         for (let i = 0; i < 7; i++) {
           const x = -4 + rv() * 26, z = 1.8 + rv() * 8;
           if (!freeFg(x, z)) continue;
-          const r = rocksProto.clone(true); r.scale.multiplyScalar(0.32 + rv() * 0.5);
-          r.rotation.y = rv() * 6.28; r.position.set(x, 0, z); scene.add(r);
+          const rs = 0.32 + rv() * 0.5, rr = rv() * 6.28;
+          rScat.add(x, z, rr, rs);
         }
       }
+      gScat.commit(); bScat.commit(); rScat.commit();
     }
     // ── fill-station bay (x ≈ -19) ─────────────────────────────
     const STX = -19;

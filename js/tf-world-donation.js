@@ -133,7 +133,7 @@
     const scene = new THREE.Scene();
     scene.fog = new THREE.Fog(0x222b4c, 22, 78);
     const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 240);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setSize(1280, 720, false); renderer.setPixelRatio(1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     const glowTex = glowTexture(THREE);
